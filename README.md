@@ -1,49 +1,48 @@
-# 蕾塞 Codex 主题
+# Codex Skin Studio
 
-**[下载 Windows 启动器 v2.6.3 · Download for Windows · Windows 版をダウンロード][launcher]**
+**[下载 Windows 启动器 v2.7.0 · Download for Windows · Windows 版をダウンロード][launcher]**
 
 [简体中文](#简体中文) · [English](#english) · [日本語](#日本語)
 
+![雨中雏菊 · Daisies in the Rain · 雨の中のデイジー](media/theme-preview.gif)
+
+[雨中雏菊 · 60 fps MP4][loop] · [吹花近景 · Close-up][closeup]
+
 ## 简体中文
 
-为 Windows 上的 Microsoft Store 版 Codex 桌面端换上「窗边咖啡」或「雨中雏菊」。进入对话后，人物在右侧轻轻眨眼，画面向正文逐渐淡出。[完整动画][loop] · [5 秒吹花近景][closeup]
+Codex Skin Studio 为 Windows 上的 Microsoft Store 版 Codex 提供动态皮肤。目前收录「窗边咖啡」和「雨中雏菊」，也可以随时切回「Codex 原生」。
 
-1. 双击下载的 EXE 即可应用主题。启动器会自动添加或更新开始菜单里的 **Reze Codex** 快捷方式。
-2. 点击 Codex 左下角头像上方的**调色盘**，选择皮肤、动态效果或面板语言。更改立即生效并自动保存。
-3. 想恢复默认外观时，选择「Codex 原生」。下次通过 **Reze Codex** 启动时，会恢复上次使用的皮肤。
-
-如果普通 Codex 已经打开，等当前任务完成后从系统托盘退出 Codex，启动器会自动继续。已经通过主题启动器打开的窗口可以直接应用更新。
+1. 双击下载的启动器。首次运行会添加 **Codex Skin Studio** 开始菜单快捷方式，以后点它就能换上皮肤。
+2. 普通 Codex 已打开时，启动器会请求 Codex 正常退出，随后自动重新打开并应用皮肤。如果 Codex 提示确认退出，请先保存手头的工作，再选择是否继续。已通过皮肤启动器打开的窗口可直接更新。
+3. 点击 Codex 左下角头像上方的**调色盘**，即可选择皮肤、动态或静态画面，以及面板语言。更改会立即生效并自动保存。
 
 ## English
 
-Choose **Coffee by the Window** or **Daisies in the Rain** for the Microsoft Store version of Codex on Windows. In a chat, the animated portrait sits on the right and fades toward the text. [Full animation][loop] · [5-second close-up][closeup]
+Codex Skin Studio adds animated themes to the Microsoft Store version of Codex on Windows. Choose **Coffee by the Window**, **Daisies in the Rain**, or **Codex default**.
 
-1. Double-click the downloaded EXE to apply the theme. It also adds or updates the **Reze Codex** shortcut in your Start menu.
-2. Click the **palette** above your avatar in the lower-left corner of Codex to change the theme, motion, or panel language. Changes take effect immediately and are saved automatically.
-3. Select **Codex default** to restore the original appearance. Opening **Reze Codex** again restores your last theme.
-
-If Codex is already running normally, finish your work and quit it from the system tray. The launcher then continues automatically. If you opened Codex through the theme launcher, it can apply the update to the current window.
+1. Double-click the downloaded launcher. On first use, it adds **Codex Skin Studio** to your Start menu. Use that shortcut the next time you want to apply a theme.
+2. If you opened Codex normally, the launcher asks Codex to quit, then reopens it with the theme. If Codex asks you to confirm, save your work before deciding whether to continue. A window opened through the theme launcher can update in place.
+3. Click the **palette** above your avatar in the lower-left corner of Codex to choose a theme, switch between animation and a still image, or change the panel language. Settings take effect immediately and are saved automatically.
 
 ## 日本語
 
-Windows の Microsoft Store 版 Codex で「窓辺のコーヒー」と「雨の中のデイジー」を楽しめます。チャットでは、右側のレゼがそっとまばたきし、イラストは本文に向かって淡くなります。[アニメーション全編][loop] · [花に息を吹きかける場面（5秒）][closeup]
+Codex Skin Studio は、Windows の Microsoft Store 版 Codex で使えるアニメーションスキン集です。「窓辺のコーヒー」「雨の中のデイジー」のほか、「Codex 標準」も選べます。
 
-1. ダウンロードした EXE をダブルクリックすると、スキンが適用されます。スタートメニューの **Reze Codex** ショートカットも自動で作成または更新されます。
-2. Codex 左下のアバターの上にある**パレット**をクリックすると、スキン、アニメーション、パネルの言語を変更できます。設定はすぐに反映され、自動で保存されます。
-3. 元の表示に戻すには「Codex 標準」を選びます。次に **Reze Codex** から起動すると、前回のスキンに戻ります。
-
-通常の Codex が起動中の場合は、作業を終えてから通知領域で Codex を終了してください。ランチャーが自動で続行します。テーマ用ランチャーから起動したウィンドウには、そのまま更新を適用できます。
+1. ダウンロードしたランチャーをダブルクリックします。初回はスタートメニューに **Codex Skin Studio** が追加されます。次回からはそのショートカットでスキンを適用できます。
+2. 通常の Codex が起動している場合は、ランチャーが Codex に終了を要求し、終了後にスキンを適用して自動で開き直します。Codex に終了の確認が表示されたら、作業を保存してから続行するかどうかを選んでください。スキン用ランチャーから開いたウィンドウにはその場で反映できます。
+3. Codex 左下のアバターの上にある**パレット**から、スキン、アニメーションと静止画の切り替え、パネルの言語を選べます。設定はすぐに反映され、自動で保存されます。
 
 ---
 
 主题会话使用仅绑定本机的调试端口，退出 Codex 后关闭。The themed session uses a loopback-only debugging port that closes when you quit Codex. テーマ使用中のデバッグポートはローカル接続専用で、Codex を終了すると閉じます。
 
-非官方主题 · Unofficial theme · 非公式テーマ
+非官方主题 · Unofficial themes · 非公式スキン
 
-[v1.1.0 Windows 安装程序][previous] · [v1.0.0 旧版 ZIP 和安装脚本][legacy]
+[Reze Codex v2.6.3][v263] · [v1.1.0 Windows EXE][previous] · [v1.0.0 ZIP][legacy]
 
-[launcher]: https://github.com/revylc/reze-codex-theme/releases/download/v2.6.3/Reze-Codex-Setup-v2.6.3.exe
-[loop]: https://github.com/revylc/reze-codex-theme/releases/download/v2.6.3/Reze-Daisy-v2.6.3-preview.mp4
-[closeup]: https://github.com/revylc/reze-codex-theme/releases/download/v2.6.3/blowing-closeup.mp4
-[previous]: https://github.com/revylc/reze-codex-theme/releases/download/v1.1.0/Reze-Codex-Setup-v1.1.0.exe
-[legacy]: https://github.com/revylc/reze-codex-theme/releases/tag/v1.0.0
+[launcher]: https://github.com/revylc/codex-skin-studio/releases/download/v2.7.0/Codex-Skin-Studio-Setup-v2.7.0.exe
+[loop]: https://github.com/revylc/codex-skin-studio/releases/download/v2.6.3/Reze-Daisy-v2.6.3-preview.mp4
+[closeup]: https://github.com/revylc/codex-skin-studio/releases/download/v2.6.3/blowing-closeup.mp4
+[v263]: https://github.com/revylc/codex-skin-studio/releases/tag/v2.6.3
+[previous]: https://github.com/revylc/codex-skin-studio/releases/download/v1.1.0/Reze-Codex-Setup-v1.1.0.exe
+[legacy]: https://github.com/revylc/codex-skin-studio/releases/tag/v1.0.0
