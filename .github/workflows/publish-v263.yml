@@ -1,0 +1,158 @@
+name: Publish Reze v2.6.3
+
+on:
+  push:
+    branches:
+      - release/v2.6.3
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-reze-v2.6.3
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'revylc/reze-codex-theme' && github.ref == 'refs/heads/release/v2.6.3' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TARGET: 12acec8e2b136eb99cac280cac4a1eda229030ef
+    steps:
+      - name: Verify, upload, and publish the three release assets
+        shell: python
+        run: |
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from urllib.parse import urlencode
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+
+          repo = 'revylc/reze-codex-theme'
+          api = 'repos/' + repo
+          tag = 'v2.6.3'
+          target = os.environ['RELEASE_TARGET']
+          source = os.environ['GITHUB_SHA']
+          if not re.fullmatch(r'[0-9a-f]{40}', target):
+              raise ValueError('Pin RELEASE_TARGET to the verified release payload commit')
+          files = {
+              'Reze-Codex-Setup-v2.6.3.exe': 'application/octet-stream',
+              'Reze-Daisy-v2.6.3-preview.mp4': 'video/mp4',
+              'blowing-closeup.mp4': 'video/mp4',
+          }
+
+          def get(endpoint, *flags):
+              return json.loads(subprocess.check_output(['gh', 'api', *flags, endpoint]))
+
+          def write(endpoint, method, body):
+              result = subprocess.run(['gh', 'api', '--method', method, endpoint, '--input', '-'],
+                                      input=json.dumps(body, ensure_ascii=False).encode(), stdout=subprocess.PIPE, check=True)
+              return json.loads(result.stdout)
+
+          def raw(path):
+              return subprocess.check_output(['gh', 'api', '-H', 'Accept: application/vnd.github.raw+json',
+                                              f'{api}/contents/{path}?ref={source}'])
+
+          def fail(message):
+              raise RuntimeError(message)
+
+          def check_tag(*, required=False):
+              refs = get(f'{api}/git/matching-refs/tags/{tag}')
+              exists = any(r['ref'] == f'refs/tags/{tag}' for r in refs)
+              if exists and get(f'{api}/commits/{tag}')['sha'] != target:
+                  fail('Existing version tag points at a different commit')
+              if required and not exists:
+                  fail('Published version tag is missing')
+
+          def release_for_tag():
+              pages = get(f'{api}/releases?per_page=100', '--paginate', '--slurp')
+              hits = [r for page in pages for r in page if r['tag_name'] == tag]
+              if len(hits) > 1:
+                  fail('Multiple releases use this tag')
+              return hits[0] if hits else None
+
+          def assets_for(release_id):
+              pages = get(f'{api}/releases/{release_id}/assets?per_page=100', '--paginate', '--slurp')
+              return {a['name']: a for page in pages for a in page}
+
+          def verify_asset(asset, name):
+              if (asset['state'] != 'uploaded' or asset['size'] != len(data[name])
+                      or asset.get('digest') != 'sha256:' + sums[name]):
+                  fail(f'GitHub content differs for {name}; existing assets were retained')
+
+          def verify_set(release_id, *, complete):
+              found = assets_for(release_id)
+              if set(found) - files.keys() or (complete and set(found) != files.keys()):
+                  fail('Unexpected release asset list')
+              for name, asset in found.items():
+                  verify_asset(asset, name)
+              return found
+
+          # Avoid a mutable branch being substituted between making the checksums and publishing.
+          if get(f'{api}/compare/{target}...{source}')['status'] not in ('identical', 'ahead'):
+              fail('Pinned release payload is not an ancestor of this run')
+          expected = {}
+          for row in raw('SHA256SUMS').decode('utf-8-sig').splitlines():
+              if not row.strip():
+                  continue
+              match = re.fullmatch(r'([\da-fA-F]{64}) [ *](?:payload/)?([^/\\\s]+)', row)
+              if not match or match[2] not in files or match[2] in expected:
+                  fail('Invalid or unexpected line in SHA256SUMS')
+              expected[match[2]] = match[1].lower()
+          if expected.keys() != files.keys():
+              fail('Manifest must name exactly the three release assets')
+          notes = raw('release-notes.md').decode('utf-8-sig').strip()
+          if not notes:
+              fail('Empty release notes')
+          data = {name: raw('payload/' + name) for name in files}
+          sums = {name: hashlib.sha256(blob).hexdigest() for name, blob in data.items()}
+          if expected != sums or any(not buf for buf in data.values()):
+              fail('Local payload does not match the manifest')
+
+          check_tag()
+          release = release_for_tag()
+          if release and not release['draft']:
+              verify_set(release['id'], complete=True)
+              check_tag(required=True)
+              print('Verified existing public release; no writes:', release['html_url'])
+              raise SystemExit(0)
+
+          parameters = {'tag_name': tag, 'target_commitish': target, 'name': '蕾塞 Codex 主题 v2.6.3',
+                        'prerelease': False, 'body': notes}
+          if not release:
+              release = write(f'{api}/releases', 'POST', dict(parameters, draft=True))
+          release_id = release['id']
+          found = verify_set(release_id, complete=False)
+          for name, mime in files.items():
+              if name in found:
+                  continue
+              if not get(f'{api}/releases/{release_id}')['draft']:
+                  fail('Release is no longer a draft')
+              upload_url = f'https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?' + urlencode({'name': name})
+              with TemporaryDirectory() as tmp:
+                  path = Path(tmp, name)
+                  path.write_bytes(data[name])
+                  result = subprocess.check_output(['curl', '--fail-with-body', '--silent', '--show-error',
+                      '--max-time', '180', '--request', 'POST', '-H', 'Authorization: Bearer ' + os.environ['GH_TOKEN'],
+                      '-H', 'Content-Type: ' + mime, '--data-binary', '@' + str(path), upload_url])
+              verify_asset(json.loads(result), name)
+              print('Verified upload:', name)
+
+          verify_set(release_id, complete=True)
+          check_tag()
+          current = release_for_tag()
+          if current['id'] != release_id:
+              fail('Release identity changed during upload')
+          if current['draft']:
+              current = write(f'{api}/releases/{release_id}', 'PATCH',
+                              dict(parameters, draft=False, make_latest='true'))
+          if current['draft'] or current['tag_name'] != tag or current['prerelease']:
+              fail('Expected a public production release')
+          verify_set(release_id, complete=True)
+          check_tag(required=True)
+          print('Published and verified:', current['html_url'])
