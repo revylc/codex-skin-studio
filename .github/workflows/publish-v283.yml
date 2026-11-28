@@ -1,0 +1,18 @@
+name: Publish Skin Studio 2.8.3
+on:
+  push:
+    branches: [main]
+    paths: ['dist/Codex-Skin-Studio-2.8.3.exe']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish tested EXE
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'f76b00790cb7c507bb7af0f8d25e6aa3818e0711cd189db11ad27eadc1676066  dist/Codex-Skin-Studio-2.8.3.exe' | sha256sum --check
+          gh release create v2.8.3 dist/Codex-Skin-Studio-2.8.3.exe --target "$GITHUB_SHA" --title 'Codex Skin Studio v2.8.3' --notes '双击 EXE 安装并应用皮肤。Codex 已打开时使用原生退出流程，保留退出确认。登录 Windows 后恢复动态皮肤。不创建桌面快捷方式。' --latest

@@ -12,7 +12,7 @@ import msilib as msi
 from msilib import schema, sequence
 
 ORIGINAL = '280ac72df7f3ca8fcd0fc79c28f4d2a8052e57eadb897131551ca50d0256bfd5'
-PRODUCT = '{DA5C73EA-F3BF-4287-90AB-2F11D51EA282}'
+PRODUCT = '{F25BE0B4-92B8-40F3-8B35-839E125C3283}'
 COMPONENT = '{85AAEE73-2D07-4504-8037-3F5E3D75B280}'
 
 
@@ -58,7 +58,7 @@ def build(original, destination, stage):
     digest = hashlib.sha256(image).hexdigest()
     binary = stage / ('CodexSkinStudio-v2.8.0-' + digest[:12] + '.exe')
     binary.write_bytes(image)
-    db = msi.init_database(str(destination), schema, 'Codex Skin Studio', PRODUCT, '2.8.2', 'Revy')
+    db = msi.init_database(str(destination), schema, 'Codex Skin Studio', PRODUCT, '2.8.3', 'Revy')
     msi.add_tables(db, sequence)
     summary = db.GetSummaryInformation(4)
     summary.SetProperty(msi.PID_WORDCOUNT, 10)  # Compressed payload, per-user privileges.
@@ -68,7 +68,7 @@ def build(original, destination, stage):
     rows('Property', [('ARPURLINFOABOUT', 'https://github.com/revylc/codex-skin-studio'),
                       ('UpgradeCode', '{8FDFA59D-18B2-4826-A477-51B39BA37978}')])
     upgrade = '{8FDFA59D-18B2-4826-A477-51B39BA37978}'
-    rows('Upgrade', [(upgrade, None, '2.8.2', None, 0, None, 'PREVIOUSSTUDIO')])
+    rows('Upgrade', [(upgrade, None, '2.8.3', None, 0, None, 'PREVIOUSSTUDIO')])
     rows('Property', [('SecureCustomProperties', 'PREVIOUSSTUDIO')])
     db.OpenView("UPDATE `InstallExecuteSequence` SET `Sequence`=1501 WHERE `Action`='RemoveExistingProducts'").Execute(None)
     helper = stage / 'StartupPreference.exe'
@@ -90,11 +90,11 @@ def build(original, destination, stage):
     rows('Feature', [('Studio',None,'Codex Skin Studio',None,1,1,'APPDIR',0)])
     rows('Component', [('Launcher',COMPONENT,'APPDIR',4,None,'UserMarker')])
     rows('FeatureComponents', [('Studio','Launcher')])
-    rows('Registry',[('UserMarker',1,r'Software\Revy\CodexSkinStudio','PackageVersion','2.8.2','Launcher')])
+    rows('Registry',[('UserMarker',1,r'Software\Revy\CodexSkinStudio','PackageVersion','2.8.3','Launcher')])
     cab = msi.CAB('payload.cab')
     index, identifier = cab.append(str(binary), binary.name, 'LauncherExe')
     rows('File', [(identifier,'Launcher','STUDIO.EXE|' + binary.name,len(image),'2.8.0.0',None,512,index)])
-    for ident, directory in [('Desktop','DesktopFolder'),('Login','StartupFolder'),('Menu','ProgramMenuFolder')]:
+    for ident, directory in [('Login','StartupFolder'),('Menu','ProgramMenuFolder')]:
         rows('Shortcut', [(ident,directory,'STUDIO|Codex Skin Studio','Launcher','[#LauncherExe]',None,
                            'Launch Codex with the saved theme',None,None,None,1,'APPDIR')])
     cab.commit(db)
