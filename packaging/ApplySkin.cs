@@ -13,7 +13,7 @@ using System.Windows.Forms;
 internal static class ApplySkin {
     static void Trace(string msg) { try { File.AppendAllText(Path.Combine(Path.GetTempPath(),"CodexSkinStudio-apply.log"),DateTime.Now.ToString("s")+" "+msg+Environment.NewLine); } catch(IOException) {} }
     const string Family = "OpenAI.Codex_2p2nqsd0c76g0";
-    const string Digest = "30a42f260cbca2cb138266208c3616454778fef021932d5cc6011d60e83c5d17";
+    const string Digest = "b79354ac96255ee5ce77fc0c6fd571e3b3e6790282da405e257a6c61b2e86b01";
     [DllImport("kernel32.dll", CharSet=CharSet.Unicode)]
     static extern int GetPackageFamilyName(IntPtr process, ref uint length, StringBuilder name);
     [DllImport("msi.dll",CharSet=CharSet.Unicode)]
@@ -81,12 +81,12 @@ internal static class ApplySkin {
     [MTAThread]
     static int Main() {
         bool acquired;
-        using(var single=new Mutex(true,@"Local\RevySkinStudioApply283",out acquired)) {
+        using(var single=new Mutex(true,@"Local\RevySkinStudioApply284",out acquired)) {
             if(!acquired) return 0;
             Trace("Start");
             try {
-                string file=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CodexSkinStudio","CodexSkinStudio-v2.8.0-30a42f260cbc.exe");
-                if(MsiQueryProductState("{F25BE0B4-92B8-40F3-8B35-839E125C3283}")!=5 || !File.Exists(file) || Hash(file)!=Digest) Install();
+                string file=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CodexSkinStudio","CodexSkinStudio-v2.8.0-b79354ac9625.exe");
+                if(MsiQueryProductState("{C8369B12-ABDD-46D0-A946-49E9278E2E20}")!=5 || !File.Exists(file) || Hash(file)!=Digest) Install();
                 Trace("Installed");
                 if(Hash(file)!=Digest) throw new Exception("安装文件校验失败。");
                 var apps=Process.GetProcessesByName("ChatGPT").Concat(Process.GetProcessesByName("Codex")).Where(CorrectWindow).ToArray();
