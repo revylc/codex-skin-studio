@@ -1,6 +1,6 @@
 # Codex Skin Studio
 
-**[下载 Windows 安装包 v2.8.3 · Download for Windows · Windows 版をダウンロード][launcher]**
+**[下载 Windows 安装包 v2.8.4 · Download for Windows · Windows 版をダウンロード][launcher]**
 
 [简体中文](#简体中文) · [English](#english) · [日本語](#日本語)
 
@@ -44,7 +44,7 @@ Controls use [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx), © 2026 
 
 [Codex Skin Studio v2.7.0][v270] · [Reze Codex v2.6.3][v263] · [v1.1.0 Windows EXE][previous] · [v1.0.0 ZIP][legacy]
 
-[launcher]: https://github.com/revylc/codex-skin-studio/releases/download/v2.8.3/Codex-Skin-Studio-2.8.3.exe
+[launcher]: https://github.com/revylc/codex-skin-studio/releases/download/v2.8.4/Codex-Skin-Studio-2.8.4.exe
 [loop]: https://github.com/revylc/codex-skin-studio/releases/download/v2.6.3/Reze-Daisy-v2.6.3-preview.mp4
 [closeup]: https://github.com/revylc/codex-skin-studio/releases/download/v2.6.3/blowing-closeup.mp4
 [v263]: https://github.com/revylc/codex-skin-studio/releases/tag/v2.6.3
