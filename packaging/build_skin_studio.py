@@ -33,8 +33,23 @@ def colors(css):
     for color in ('#332830', '#263236'):
         css = css.replace('--reze-input: ' + color, '--reze-input: var(--color-surface-secondary,Canvas)')
     css = css.replace('color:#f2efeb!important', 'color:var(--color-text,CanvasText)!important')
-    css = css.replace('transparent 84%', 'color-mix(in srgb,var(--reze-base) 62%,transparent) 100%')
-    css = css.replace('60%,transparent) 100%', '90%,transparent) 100%')
+    # Anchor the fade to the image so resizing the panel cannot reveal its edge.
+    surface = ':is(.main-surface,[data-app-shell-main-surface=default])'
+    start = css.index(':root[data-reze-skin] ' + surface)
+    end = css.index(':root[data-reze-skin="daisy"] ' + surface, start)
+    cafe = ':root[data-reze-skin="cafe"] '
+    artwork = surface + '::before'
+    css = css[:start] + f"""
+{cafe}{surface} {{background:var(--reze-base)!important;isolation:isolate}}
+{cafe}{artwork} {{
+  content:"";position:absolute;inset:0 0 0 auto;height:100%;width:auto;
+  aspect-ratio:432/768;max-width:100%;pointer-events:none;z-index:-1;
+  background:var(--reze-picture) right center/auto 100% no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#0002 22%,#0008 54%,black 94%);
+  opacity:.38;
+}}
+{cafe}body:has([data-user-message-bubble],[data-local-conversation-final-assistant]) {artwork} {{opacity:.25}}
+""" + css[end:]
     css = css.replace('opacity:.82', 'opacity:.34').replace('opacity:.53', 'opacity:.16')
     css += '''
 :root[data-reze-skin] :is(.main-surface,.app-shell-left-panel,[data-app-shell-main-surface=default]) {color:var(--color-text,CanvasText)}
