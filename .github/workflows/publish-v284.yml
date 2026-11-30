@@ -1,0 +1,48 @@
+name: Build and publish Skin Studio 2.8.4
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-v284.yml']
+  pull_request:
+    paths: ['packaging/**', '.github/workflows/publish-v284.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - name: Build installer
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/revylc/codex-skin-studio/releases/download/v2.8.0/Codex-Skin-Studio-Setup-v2.8.0.exe -OutFile original.exe
+          python packaging/build_skin_studio.py original.exe skin.msi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $f="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+          & "$f\csc.exe" /nologo /target:winexe /platform:x64 "/r:$f\WPF\UIAutomationClient.dll" "/r:$f\WPF\UIAutomationTypes.dll" "/r:$f\WPF\WindowsBase.dll" /resource:skin.msi,Package /out:Codex-Skin-Studio-2.8.4.exe .\packaging\ApplySkin.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $installer=Start-Process msiexec -ArgumentList '/i skin.msi /qn /norestart' -Wait -PassThru
+          if ($installer.ExitCode) { exit $installer.ExitCode }
+          $installed="$env:LOCALAPPDATA\CodexSkinStudio\CodexSkinStudio-v2.8.0-b79354ac9625.exe"
+          if ((Get-FileHash $installed).Hash -ne 'b79354ac96255ee5ce77fc0c6fd571e3b3e6790282da405e257a6c61b2e86b01') { throw 'Installed payload differs' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: Codex-Skin-Studio-2.8.4.exe
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v2.8.4 Codex-Skin-Studio-2.8.4.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Codex Skin Studio v2.8.4' --notes '修复窗边咖啡在聊天窗口出现的背景硬边。' --latest
