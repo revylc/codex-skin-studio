@@ -1,0 +1,79 @@
+name: Build and publish Skin Studio 2.8.5
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-v285.yml']
+  pull_request:
+    paths: ['packaging/**', '.github/workflows/publish-v285.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - name: Build installer
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/revylc/codex-skin-studio/releases/download/v2.8.0/Codex-Skin-Studio-Setup-v2.8.0.exe -OutFile original.exe
+          python packaging/build_skin_studio.py original.exe Codex-Skin-Studio-2.8.5.msi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $installer=Start-Process msiexec -ArgumentList '/i Codex-Skin-Studio-2.8.5.msi /qn /norestart' -Wait -PassThru -WindowStyle Hidden
+          if ($installer.ExitCode) { exit $installer.ExitCode }
+          $installed="$env:LOCALAPPDATA\CodexSkinStudio\CodexSkinStudio.exe"
+          if ((Get-Item $installed).VersionInfo.FileVersion -ne '2.8.5.0') { throw 'Unexpected installed version' }
+          $shell=New-Object -ComObject WScript.Shell
+          foreach ($folder in @('Startup','Programs')) {
+            $link=$shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath($folder)) 'Codex Skin Studio.lnk'))
+            if ($link.TargetPath -ne $installed -or $link.Arguments -ne '--apply') { throw "Incorrect shortcut in $folder" }
+          }
+      - name: Test silent startup and theme confirmation
+        shell: pwsh
+        run: |
+          $installed = "$env:LOCALAPPDATA\CodexSkinStudio\CodexSkinStudio.exe"
+          $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $compiler /nologo /r:System.Windows.Forms.dll /out:QuickLaunchTests.exe .\packaging\tests\QuickLaunchTests.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\QuickLaunchTests.exe $installed
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $compiler /nologo /out:ExtractResources.exe .\packaging\ExtractResources.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $export = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'studio-resources')
+          $extractor = (Resolve-Path .\ExtractResources.exe).Path
+          Push-Location $export.FullName
+          try {
+            & $extractor $installed SettingsJs ControlsJs SettingsCss Animated Still DaisyStill
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } finally { Pop-Location }
+          python -m pip install playwright
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium --only-shell
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python packaging/tests/check_theme_confirmation.py $export.FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: |
+            Codex-Skin-Studio-2.8.5.exe
+            Codex-Skin-Studio-2.8.5.msi
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.8.5 Codex-Skin-Studio-2.8.5.exe Codex-Skin-Studio-2.8.5.msi \
+            --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title 'Codex Skin Studio v2.8.5' \
+            --notes '修复「窗边咖啡」已经显示却仍提示加载失败的问题。登录 Windows 时在后台恢复皮肤，包括等待 Codex 退出以及主题加载失败时。可下载 EXE 一键安装，或使用 MSI 安装包升级。' --latest
