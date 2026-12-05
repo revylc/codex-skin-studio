@@ -1,29 +1,28 @@
-"""Build on Windows with CPython 3.8–3.12. Pass the original v2.8.0 EXE and output MSI paths."""
+"""Build MSI and one-click EXE with 64-bit CPython 3.8–3.12 on Windows.
+
+Usage: py -3.11 packaging/build_skin_studio.py original-v2.8.0.exe Codex-Skin-Studio-2.8.5.msi
+"""
 import hashlib
 import re
 import os
+import shutil
 import subprocess
-import struct
 import sys
 import tempfile
 from pathlib import Path
 
 import msilib as msi
 from msilib import schema, sequence
+from theme_confirmation import update_confirmation
 
 ORIGINAL = '280ac72df7f3ca8fcd0fc79c28f4d2a8052e57eadb897131551ca50d0256bfd5'
-PRODUCT = '{C8369B12-ABDD-46D0-A946-49E9278E2E20}'
-COMPONENT = '{85AAEE73-2D07-4504-8037-3F5E3D75B280}'
-
-
-def update_resource(image, prefix, transform):
-    start = image.index(prefix)
-    size, = struct.unpack_from('<I', image, start - 4)
-    source = bytes(image[start:start + size]).decode('utf-8')
-    result = transform(source).encode('utf-8')
-    if len(result) > size:
-        raise ValueError('Updated resource exceeds its allocated size')
-    image[start:start + size] = result.ljust(size, b' ')
+VERSION = '2.8.5'
+PRODUCT = '{B101A50F-C0E0-4F55-99C2-113CF5A75EF2}'
+COMPONENT = '{4DF61F37-5FE5-40CF-A749-E6056EA1376A}'
+HERE = Path(__file__).resolve().parent
+FRAMEWORK = Path(os.environ['WINDIR']) / 'Microsoft.NET/Framework64/v4.0.30319'
+RESOURCES = ('Animated', 'Still', 'Daisy', 'DaisyStill', 'Glance', 'SettingsCss',
+             'SettingsJs', 'ControlsJs', 'Notices')
 
 
 def colors(css):
@@ -61,19 +60,38 @@ def colors(css):
 
 def preferences(script):
     # An explicit selection of the native theme must survive login as well.
-    return script.replace("if (activateTheme && skin === 'native') { skin = lastTheme; save(); }", '')
+    script = script.replace("if (activateTheme && skin === 'native') { skin = lastTheme; save(); }", '')
+    return update_confirmation(script)
 
 
-def build(original, destination, stage):
-    image = bytearray(original.read_bytes())
-    if hashlib.sha256(image).hexdigest() != ORIGINAL:
+def compile_exe(stage, output, *args):
+    subprocess.run([str(FRAMEWORK / 'csc.exe'), '/nologo', '/target:winexe', '/platform:x64',
+                    '/optimize+', '/codepage:65001', '/out:' + str(output), *map(str, args)],
+                   cwd=stage, check=True)
+
+
+def build_launcher(original, stage):
+    if hashlib.sha256(original.read_bytes()).hexdigest() != ORIGINAL:
         raise ValueError('Expected the published v2.8.0 executable')
-    update_resource(image, b':root[data-reze-skin=', colors)
-    update_resource(image, b'(function installSkinOptions', preferences)
-    digest = hashlib.sha256(image).hexdigest()
-    binary = stage / ('CodexSkinStudio-v2.8.0-' + digest[:12] + '.exe')
-    binary.write_bytes(image)
-    db = msi.init_database(str(destination), schema, 'Codex Skin Studio', PRODUCT, '2.8.4', 'Revy')
+    extractor = stage / 'ExtractResources.exe'
+    subprocess.run([str(FRAMEWORK / 'csc.exe'), '/nologo', '/target:exe', '/out:' + str(extractor),
+                    str(HERE / 'ExtractResources.cs')], check=True)
+    subprocess.run([str(extractor), str(original), *RESOURCES], cwd=stage, check=True)
+    for name, transform in [('SettingsCss', colors), ('SettingsJs', preferences)]:
+        path = stage / name
+        source = path.read_bytes()
+        result = transform(source.decode('utf-8')).encode('utf-8')
+        # Preserve the original resource padding where possible; longer text is also valid.
+        path.write_bytes(result.ljust(len(source), b' '))
+    binary = stage / 'CodexSkinStudio.exe'
+    compile_exe(stage, binary, '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll',
+                '/r:System.Net.Http.dll', '/r:System.Web.Extensions.dll', '/r:Microsoft.CSharp.dll',
+                *['/resource:' + name + ',' + name for name in RESOURCES], HERE / 'StudioLauncher.cs')
+    return binary
+
+
+def build_msi(binary, destination, stage):
+    db = msi.init_database(str(destination), schema, 'Codex Skin Studio', PRODUCT, VERSION, 'Revy')
     msi.add_tables(db, sequence)
     summary = db.GetSummaryInformation(4)
     summary.SetProperty(msi.PID_WORDCOUNT, 10)  # Compressed payload, per-user privileges.
@@ -83,13 +101,11 @@ def build(original, destination, stage):
     rows('Property', [('ARPURLINFOABOUT', 'https://github.com/revylc/codex-skin-studio'),
                       ('UpgradeCode', '{8FDFA59D-18B2-4826-A477-51B39BA37978}')])
     upgrade = '{8FDFA59D-18B2-4826-A477-51B39BA37978}'
-    rows('Upgrade', [(upgrade, None, '2.8.4', None, 0, None, 'PREVIOUSSTUDIO')])
+    rows('Upgrade', [(upgrade, None, VERSION, None, 0, None, 'PREVIOUSSTUDIO')])
     rows('Property', [('SecureCustomProperties', 'PREVIOUSSTUDIO')])
     db.OpenView("UPDATE `InstallExecuteSequence` SET `Sequence`=1501 WHERE `Action`='RemoveExistingProducts'").Execute(None)
     helper = stage / 'StartupPreference.exe'
-    compiler = Path(os.environ['WINDIR']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-    subprocess.run([str(compiler), '/nologo', '/target:winexe', '/platform:x64', '/out:' + str(helper),
-                    str(Path(__file__).with_name('StartupPreference.cs'))], check=True)
+    compile_exe(stage, helper, HERE / 'StartupPreference.cs')
     rows('Binary', [('StartupPreference', msi.Binary(str(helper)))])
     for action, operation, rollback, order, condition in [
             ('UndoEnableStudio', 'uninstall', True, 5890, 'NOT Installed'),
@@ -105,17 +121,41 @@ def build(original, destination, stage):
     rows('Feature', [('Studio',None,'Codex Skin Studio',None,1,1,'APPDIR',0)])
     rows('Component', [('Launcher',COMPONENT,'APPDIR',4,None,'UserMarker')])
     rows('FeatureComponents', [('Studio','Launcher')])
-    rows('Registry',[('UserMarker',1,r'Software\Revy\CodexSkinStudio','PackageVersion','2.8.4','Launcher')])
+    rows('Registry',[('UserMarker',1,r'Software\Revy\CodexSkinStudio','PackageVersion',VERSION,'Launcher')])
     cab = msi.CAB('payload.cab')
     index, identifier = cab.append(str(binary), binary.name, 'LauncherExe')
-    rows('File', [(identifier,'Launcher','STUDIO.EXE|' + binary.name,len(image),'2.8.0.0',None,512,index)])
+    rows('File', [(identifier,'Launcher','STUDIO.EXE|' + binary.name,binary.stat().st_size,VERSION+'.0',None,512,index)])
     for ident, directory in [('Login','StartupFolder'),('Menu','ProgramMenuFolder')]:
-        rows('Shortcut', [(ident,directory,'STUDIO|Codex Skin Studio','Launcher','[#LauncherExe]',None,
+        rows('Shortcut', [(ident,directory,'STUDIO|Codex Skin Studio','Launcher','[#LauncherExe]','--apply',
                            'Launch Codex with the saved theme',None,None,None,1,'APPDIR')])
     cab.commit(db)
     db.Commit()
 
 
+def build(original, destination, stage):
+    binary = build_launcher(original, stage)
+    package = stage / 'SkinStudio.msi'
+    build_msi(binary, package, stage)
+    digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+    package_info = stage / 'PackageInfo.cs'
+    package_info.write_text(
+        f'[assembly: System.Reflection.AssemblyVersion("{VERSION}.0")]\n'
+        f'[assembly: System.Reflection.AssemblyFileVersion("{VERSION}.0")]\n'
+        f'internal static class PackageInfo {{\n'
+        f'    internal const string Product = "{PRODUCT}";\n'
+        f'    internal const string LauncherDigest = "{digest}";\n'
+        '}\n', encoding='utf-8')
+    setup = stage / 'Setup.exe'
+    compile_exe(stage, setup, *['/r:' + str(FRAMEWORK / 'WPF' / lib) for lib in
+                                ('UIAutomationClient.dll', 'UIAutomationTypes.dll', 'WindowsBase.dll')],
+                '/resource:SkinStudio.msi,Package', package_info, HERE / 'ApplySkin.cs')
+    shutil.copyfile(package, destination)
+    shutil.copyfile(setup, destination.with_suffix('.exe'))
+    print('Built both installers. Launcher SHA-256:', digest)
+
+
 if __name__ == '__main__':
+    if len(sys.argv) != 3 or Path(sys.argv[2]).suffix.lower() != '.msi':
+        sys.exit(__doc__)
     with tempfile.TemporaryDirectory() as folder:
-        build(Path(sys.argv[1]), Path(sys.argv[2]), Path(folder))
+        build(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), Path(folder))
