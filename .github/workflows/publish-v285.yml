@@ -36,11 +36,11 @@ jobs:
         run: |
           $installed = "$env:LOCALAPPDATA\CodexSkinStudio\CodexSkinStudio.exe"
           $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          & $compiler /nologo /r:System.Windows.Forms.dll /out:QuickLaunchTests.exe packaging/tests/QuickLaunchTests.cs
+          & $compiler /nologo /r:System.Windows.Forms.dll /out:QuickLaunchTests.exe .\packaging\tests\QuickLaunchTests.cs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .\QuickLaunchTests.exe $installed
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & $compiler /nologo /out:ExtractResources.exe packaging/ExtractResources.cs
+          & $compiler /nologo /out:ExtractResources.exe .\packaging\ExtractResources.cs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $export = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'studio-resources')
           $extractor = (Resolve-Path .\ExtractResources.exe).Path
